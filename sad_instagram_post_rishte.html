@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=Bebas+Neue&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#0d0d12;color:#e8e8f0;min-height:100vh}
+
+.studio{display:grid;grid-template-columns:1fr 380px;gap:0;height:100vh;overflow:hidden}
+
+/* LEFT: Canvas Area */
+.canvas-area{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#080810;padding:20px;position:relative;overflow:hidden}
+.canvas-area::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(131,58,180,0.08),transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(225,48,108,0.06),transparent 60%)}
+
+.ratio-tabs{display:flex;gap:6px;margin-bottom:14px;z-index:1}
+.ratio-tab{padding:5px 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:rgba(255,255,255,0.5);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s}
+.ratio-tab.active{background:rgba(225,48,108,0.2);border-color:#e1306c;color:#fff}
+
+.canvas-wrap{position:relative;z-index:1;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.7),0 0 0 1px rgba(255,255,255,0.06)}
+canvas{display:block}
+
+.dl-row{display:flex;gap:8px;margin-top:14px;z-index:1}
+.dl-btn{padding:10px 22px;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;background:linear-gradient(135deg,#e1306c,#833ab4);color:#fff;transition:opacity .2s}
+.dl-btn:hover{opacity:.85}
+.copy-btn{padding:10px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.7);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .2s}
+.copy-btn:hover{background:rgba(255,255,255,0.1);color:#fff}
+
+/* RIGHT: Controls Panel */
+.controls-panel{background:#111118;border-left:1px solid rgba(255,255,255,0.07);overflow-y:auto;display:flex;flex-direction:column}
+
+.panel-header{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;gap:10px}
+.panel-header .logo{width:28px;height:28px;background:linear-gradient(135deg,#e1306c,#833ab4);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.panel-header h2{font-size:14px;font-weight:600;color:#fff;letter-spacing:-0.01em}
+.panel-header span{font-size:11px;color:rgba(255,255,255,0.35);margin-left:auto}
+
+.sections{padding:14px;display:flex;flex-direction:column;gap:14px}
+
+.section{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;overflow:hidden}
+.section-head{padding:10px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.section-head .ico{font-size:14px}
+.section-head h3{font-size:12px;font-weight:600;color:rgba(255,255,255,0.8);flex:1;letter-spacing:0.03em;text-transform:uppercase}
+.section-head .arrow{font-size:10px;color:rgba(255,255,255,0.3);transition:transform .2s}
+.section-head.open .arrow{transform:rotate(180deg)}
+.section-body{padding:12px 14px;border-top:1px solid rgba(255,255,255,0.05);display:flex;flex-direction:column;gap:10px}
+
+/* Form controls */
+label{font-size:11px;color:rgba(255,255,255,0.45);display:block;margin-bottom:4px;font-weight:500}
+textarea,input[type=text]{width:100%;padding:8px 11px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#e8e8f0;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;resize:vertical;transition:border-color .2s;line-height:1.5}
+textarea:focus,input[type=text]:focus{border-color:rgba(225,48,108,0.5)}
+input[type=range]{width:100%;accent-color:#e1306c;cursor:pointer}
+input[type=color]{width:36px;height:28px;border:none;border-radius:5px;cursor:pointer;background:none;padding:0}
+
+.range-row{display:flex;align-items:center;gap:8px}
+.range-row span{font-size:11px;color:rgba(255,255,255,0.4);width:28px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Chip grids */
+.chip-grid{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:rgba(255,255,255,0.55);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip.active{background:rgba(225,48,108,0.18);border-color:#e1306c;color:#fff}
+.chip:hover{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.9)}
+
+.color-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.c-swatch{width:100%;aspect-ratio:1;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.c-swatch.active{border-color:#fff;transform:scale(0.9)}
+
+/* Quote library */
+.quote-list{display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto}
+.q-item{padding:8px 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.07);background:rgba(255,255,255,0.03);font-size:11px;color:rgba(255,255,255,0.55);cursor:pointer;line-height:1.5;transition:all .15s}
+.q-item:hover{background:rgba(225,48,108,0.08);border-color:rgba(225,48,108,0.3);color:rgba(255,255,255,0.85)}
+
+/* Mood grid */
+.mood-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mood-btn{padding:8px 6px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);cursor:pointer;text-align:center;transition:all .15s}
+.mood-btn .m-emoji{font-size:20px;display:block;margin-bottom:3px}
+.mood-btn .m-label{font-size:10px;color:rgba(255,255,255,0.45);font-family:'DM Sans',sans-serif}
+.mood-btn.active{background:rgba(225,48,108,0.12);border-color:#e1306c}
+.mood-btn.active .m-label{color:#e1306c}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between}
+.toggle{position:relative;width:36px;height:20px}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:rgba(255,255,255,0.1);border-radius:10px;cursor:pointer;transition:.2s}
+.toggle-slider:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked+.toggle-slider{background:#e1306c}
+.toggle input:checked+.toggle-slider:before{transform:translateX(16px)}
+
+.hashtag-box{padding:8px 10px;border-radius:7px;background:rgba(131,58,180,0.08);border:1px solid rgba(131,58,180,0.2);font-size:10px;color:rgba(192,132,252,0.8);line-height:1.7;cursor:pointer;transition:all .2s}
+.hashtag-box:hover{background:rgba(131,58,180,0.15)}
+
+/* Scrollbar */
+.controls-panel::-webkit-scrollbar,.quote-list::-webkit-scrollbar{width:4px}
+.controls-panel::-webkit-scrollbar-track,.quote-list::-webkit-scrollbar-track{background:transparent}
+.controls-panel::-webkit-scrollbar-thumb,.quote-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+
+@media(max-width:700px){
+  .studio{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto}
+  .canvas-area{padding:14px;min-height:60vw}
+  .controls-panel{height:auto;max-height:60vh;border-left:none;border-top:1px solid rgba(255,255,255,0.07)}
+}
+</style>
+</head>
+<body>
+<div class="studio">
+
+  <!-- LEFT: Preview -->
+  <div class="canvas-area">
+    <div class="ratio-tabs">
+      <button class="ratio-tab active" onclick="setRatio('9:16',this)">📱 9:16 Story</button>
+      <button class="ratio-tab" onclick="setRatio('1:1',this)">⬜ 1:1 Post</button>
+      <button class="ratio-tab" onclick="setRatio('4:5',this)">🖼 4:5 Feed</button>
+    </div>
+    <div class="canvas-wrap" id="cwrap">
+      <canvas id="c"></canvas>
+    </div>
+    <div class="dl-row">
+      <button class="dl-btn" onclick="download()">⬇ Download HD</button>
+      <button class="copy-btn" onclick="copyHashtags()">📋 Copy Hashtags</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Controls -->
+  <div class="controls-panel">
+    <div class="panel-header">
+      <div class="logo">✨</div>
+      <h2>Post Studio</h2>
+      <span>Instagram Creator</span>
+    </div>
+
+    <div class="sections">
+
+      <!-- MOOD -->
+      <div class="section">
+        <div class="section-head open" onclick="toggleSection(this)">
+          <span class="ico">🎭</span><h3>Mood</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div class="mood-grid" id="moodGrid">
+            <button class="mood-btn active" data-mood="sad" onclick="pickMood(this)"><span class="m-emoji">💔</span><span class="m-label">Sad / Dard</span></button>
+            <button class="mood-btn" data-mood="love" onclick="pickMood(this)"><span class="m-emoji">🌹</span><span class="m-label">Love / Ishq</span></button>
+            <button class="mood-btn" data-mood="alone" onclick="pickMood(this)"><span class="m-emoji">🌙</span><span class="m-label">Alone / Tanhai</span></button>
+            <button class="mood-btn" data-mood="angry" onclick="pickMood(this)"><span class="m-emoji">🔥</span><span class="m-label">Gussa / Fire</span></button>
+            <button class="mood-btn" data-mood="hope" onclick="pickMood(this)"><span class="m-emoji">🌅</span><span class="m-label">Hope / Umeed</span></button>
+            <button class="mood-btn" data-mood="nostalgia" onclick="pickMood(this)"><span class="m-emoji">🌧</span><span class="m-label">Yaadein</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEXT CONTENT -->
+      <div class="section">
+        <div class="section-head open" onclick="toggleSection(this)">
+          <span class="ico">✍️</span><h3>Text Content</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div>
+            <label>Quote / Shayari</label>
+            <textarea id="quoteText" rows="3" oninput="draw()" placeholder="Apni shayari ya quote likhein...">Kuch rishte itne khamosh ho jaate hain ki awaaz dene ka mann hi nahi karta...</textarea>
+          </div>
+          <div>
+            <label>Sub-line (optional)</label>
+            <input type="text" id="subText" value="— Dil ki baat" oninput="draw()" placeholder="Sub-line ya poet ka naam">
+          </div>
+          <div>
+            <label>Username</label>
+            <input type="text" id="uname" value="@aapki_zindagi" oninput="draw()">
+          </div>
+          <div>
+            <label>Quick Quote Library — tap to use</label>
+            <div class="quote-list" id="quoteList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- THEME -->
+      <div class="section">
+        <div class="section-head open" onclick="toggleSection(this)">
+          <span class="ico">🎨</span><h3>Theme & Color</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div>
+            <label>Preset Themes</label>
+            <div class="chip-grid" id="themeChips">
+              <button class="chip active" data-theme="dark" onclick="setTheme(this)">🌑 Dark Soul</button>
+              <button class="chip" data-theme="purple" onclick="setTheme(this)">💜 Purple Haze</button>
+              <button class="chip" data-theme="blue" onclick="setTheme(this)">🌊 Rainy Night</button>
+              <button class="chip" data-theme="red" onclick="setTheme(this)">🥀 Broken Rose</button>
+              <button class="chip" data-theme="gold" onclick="setTheme(this)">✨ Royal Gold</button>
+              <button class="chip" data-theme="green" onclick="setTheme(this)">🌿 Forest Dark</button>
+              <button class="chip" data-theme="pink" onclick="setTheme(this)">🌸 Soft Blush</button>
+              <button class="chip" data-theme="midnight" onclick="setTheme(this)">🌃 Midnight</button>
+            </div>
+          </div>
+          <div>
+            <label>Accent Color Swatches</label>
+            <div class="color-grid" id="colorSwatches"></div>
+          </div>
+          <div>
+            <label>Background Style</label>
+            <div class="chip-grid" id="bgStyle">
+              <button class="chip active" data-bg="gradient" onclick="setBg(this)">Gradient</button>
+              <button class="chip" data-bg="mesh" onclick="setBg(this)">Mesh</button>
+              <button class="chip" data-bg="solid" onclick="setBg(this)">Solid</button>
+              <button class="chip" data-bg="blur" onclick="setBg(this)">Blur Circles</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TYPOGRAPHY -->
+      <div class="section">
+        <div class="section-head" onclick="toggleSection(this)">
+          <span class="ico">🔤</span><h3>Typography</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div>
+            <label>Font Style</label>
+            <div class="chip-grid" id="fontChips">
+              <button class="chip active" data-font="poppins" onclick="setFont(this)">Poppins</button>
+              <button class="chip" data-font="playfair" onclick="setFont(this)">Playfair</button>
+              <button class="chip" data-font="bebas" onclick="setFont(this)">Bebas</button>
+              <button class="chip" data-font="devanagari" onclick="setFont(this)">Devanagari</button>
+              <button class="chip" data-font="serif" onclick="setFont(this)">Serif Classic</button>
+            </div>
+          </div>
+          <div>
+            <label>Text Alignment</label>
+            <div class="chip-grid" id="alignChips">
+              <button class="chip active" data-align="center" onclick="setAlign(this)">⬛ Center</button>
+              <button class="chip" data-align="left" onclick="setAlign(this)">⬛ Left</button>
+              <button class="chip" data-align="right" onclick="setAlign(this)">⬛ Right</button>
+            </div>
+          </div>
+          <div>
+            <label>Quote Font Size</label>
+            <div class="range-row">
+              <input type="range" id="fsRange" min="44" max="120" value="72" oninput="updateFS(this)">
+              <span id="fsVal">72</span>
+            </div>
+          </div>
+          <div>
+            <label>Line Spacing</label>
+            <div class="range-row">
+              <input type="range" id="lhRange" min="80" max="160" value="105" oninput="draw()">
+              <span id="lhVal">105</span>
+            </div>
+          </div>
+          <div class="two-col">
+            <div>
+              <label>Text Color</label>
+              <input type="color" id="textColorPicker" value="#ffffff" onchange="draw()">
+            </div>
+            <div>
+              <label>Text Opacity</label>
+              <div class="range-row">
+                <input type="range" id="textOpacity" min="50" max="100" value="100" oninput="draw()">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYOUT ELEMENTS -->
+      <div class="section">
+        <div class="section-head" onclick="toggleSection(this)">
+          <span class="ico">📐</span><h3>Layout & Decorations</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div>
+            <label>Layout Style</label>
+            <div class="chip-grid" id="layoutChips">
+              <button class="chip active" data-layout="centered" onclick="setLayout(this)">Centered</button>
+              <button class="chip" data-layout="bottom" onclick="setLayout(this)">Bottom Heavy</button>
+              <button class="chip" data-layout="top" onclick="setLayout(this)">Top Focus</button>
+              <button class="chip" data-layout="minimal" onclick="setLayout(this)">Minimal</button>
+            </div>
+          </div>
+          <div>
+            <label>Decorative Elements</label>
+            <div class="chip-grid">
+              <div class="toggle-row">
+                <span style="font-size:12px;color:rgba(255,255,255,0.6)">Show Emoji</span>
+                <label class="toggle"><input type="checkbox" id="showEmoji" checked onchange="draw()"><span class="toggle-slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span style="font-size:12px;color:rgba(255,255,255,0.6)">Divider Lines</span>
+                <label class="toggle"><input type="checkbox" id="showLines" checked onchange="draw()"><span class="toggle-slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span style="font-size:12px;color:rgba(255,255,255,0.6)">Quote Marks</span>
+                <label class="toggle"><input type="checkbox" id="showQuoteMark" checked onchange="draw()"><span class="toggle-slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span style="font-size:12px;color:rgba(255,255,255,0.6)">Diamond Deco</span>
+                <label class="toggle"><input type="checkbox" id="showDiamond" checked onchange="draw()"><span class="toggle-slider"></span></label>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label>Border Style</label>
+            <div class="chip-grid" id="borderChips">
+              <button class="chip active" data-border="none" onclick="setBorder(this)">None</button>
+              <button class="chip" data-border="thin" onclick="setBorder(this)">Thin</button>
+              <button class="chip" data-border="glow" onclick="setBorder(this)">Glow</button>
+              <button class="chip" data-border="corner" onclick="setBorder(this)">Corners</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMOJI & STICKER -->
+      <div class="section">
+        <div class="section-head" onclick="toggleSection(this)">
+          <span class="ico">😍</span><h3>Emoji & Sticker</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div>
+            <label>Choose Emoji</label>
+            <div class="chip-grid" id="emojiChips"></div>
+          </div>
+          <div>
+            <label>Emoji Size</label>
+            <div class="range-row">
+              <input type="range" id="emojiSize" min="80" max="220" value="140" oninput="draw()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HASHTAGS -->
+      <div class="section">
+        <div class="section-head" onclick="toggleSection(this)">
+          <span class="ico">#️⃣</span><h3>Hashtags</h3><span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+          <div id="hashtagArea"></div>
+          <textarea id="customHashtags" rows="2" placeholder="Custom hashtags..." style="font-size:11px"></textarea>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Data ───────────────────────────────────────────────
+const QUOTES = {
+  sad: [
+    "Kuch rishte itne khamosh ho jaate hain ki awaaz dene ka mann hi nahi karta...",
+    "Dard ko alfaazon mein kya bayaan karoon, jo mehsoos kiya woh kaagaz pe kahan aata hai.",
+    "Tootne ki aadat nahi thi, par ab toota hoon toh sambhalte nahi banta.",
+    "Woh chale gaye, aur saath le gaye woh sab jo mera tha.",
+    "Aankhon mein neend nahi, dil mein sukoon nahi — bas yaadein hain aur tu nahi.",
+  ],
+  love: [
+    "Ishq woh hai jo har baar naye tarike se dard de, phir bhi chhodne ka mann na kare.",
+    "Tujhse pyar karna shayad meri sabse khoobsurat galti hai.",
+    "Teri ek muskan ke liye main kaafi baar dua maangta hoon.",
+    "Jo tujhe paane mein laga woh sab ussi pal safal ho gaya jab tune mujhe dekha.",
+  ],
+  alone: [
+    "Tanhai mein bhi woh awaaz sunai deti hai jo kabhi teri thi.",
+    "Bheed mein bhi akela hoon — kuch log aise hote hain.",
+    "Raat ko neend nahi aati, aur sapnon mein tu aata hai — dono hi bure lagne lage.",
+    "Apna bhi koi aisa nahi jise dil ki baat keh sakoon.",
+  ],
+  angry: [
+    "Gussa nahi hai, bas thak gaya hoon — teri baatein, teri justifications.",
+    "Jo dil mein tha, keh diya. Ab koi raaz nahi, koi rishta nahi.",
+    "Maafi manga, par us cheez ki jo tune ki, us par nahi jo tune bola.",
+    "Kuch rishtey ek baat pe khatam hote hain. Woh baat tune hi kahi thi.",
+  ],
+  hope: [
+    "Tootne ke baad phir se jod liya khud ko — shayad issi ko himmatt kehte hain.",
+    "Kal ka pata nahi, par aaj zinda hoon — kafi hai.",
+    "Andheron ke baad ujala aata hai, yeh yaad rakhna zaroor.",
+    "Har subah ek nayi shuruaat hai — bas uthna hai.",
+  ],
+  nostalgia: [
+    "Woh purani baatein, woh puraani galiyaan — sab yaad hain, sab gaye hain.",
+    "Teri purani photos dekh ke dil khush bhi hota hai, aur rota bhi hai.",
+    "Woh waqt phir nahi aayega, lekin yaadein toh hain.",
+    "Bachpan ki hasi, woh purane doston ka din — sab kuch ek sapna lagta hai.",
+  ],
+};
+
+const MOODS_EMOJIS = {
+  sad: ["💔","😢","🥀","😞","💧","🌧","🖤","😔"],
+  love: ["❤️","🌹","💕","🥰","💫","🌺","💗","✨"],
+  alone: ["🌙","⭐","🕯","💭","🌌","🌑","🌊","🪐"],
+  angry: ["🔥","⚡","💢","😤","🌩","💥","🗡","🌪"],
+  hope: ["🌅","🌤","⭐","🌻","🕊","🌈","💫","🌱"],
+  nostalgia: ["🌧","📸","🎞","🍂","🌙","💭","🎶","🕰"],
+};
+
+const HASHTAGS = {
+  sad: "#sadshayari #dard #rishte #broken #urdupoetry #hindipoetry #dildard #emotionalquotes #tootahua #shayari",
+  love: "#ishq #mohabbat #pyar #lovepoetry #romanticshayari #dil #heartfelt #lovestory #hindilovestatus",
+  alone: "#tanhai #akela #alone #moonvibes #nightthoughts #introverts #deepthoughts #midnight #khaamoshi",
+  angry: "#gussa #fire #bold #truestory #realtalk #nofilter #attitude #hindiattitudestatus #fightback",
+  hope: "#umeed #motivation #newday #positivevibes #sundayvibes #inspiration #zindagi #lifequotes #newibtida",
+  nostalgia: "#yaadein #throwback #memories #childhooddays #oldisgold #bachpan #puranewaqt #puranadost",
+};
+
+const THEMES = {
+  dark:     { bg1:'#0a0a0f', bg2:'#1a1a2e', bg3:'#0f0f1a', accent:'#e1306c', accent2:'#833ab4', text:'#ffffff', sub:'rgba(255,255,255,0.5)', deco:'rgba(225,48,108,0.18)' },
+  purple:   { bg1:'#120a1e', bg2:'#2d1b4e', bg3:'#0d0716', accent:'#c084fc', accent2:'#7c3aed', text:'#f3e8ff', sub:'rgba(243,232,255,0.5)', deco:'rgba(192,132,252,0.2)' },
+  blue:     { bg1:'#050d1a', bg2:'#0c1f3f', bg3:'#030810', accent:'#60a5fa', accent2:'#1d4ed8', text:'#e0f2fe', sub:'rgba(224,242,254,0.5)', deco:'rgba(96,165,250,0.18)' },
+  red:      { bg1:'#110508', bg2:'#2d0f14', bg3:'#0a0305', accent:'#f87171', accent2:'#991b1b', text:'#fff1f2', sub:'rgba(255,241,242,0.5)', deco:'rgba(248,113,113,0.18)' },
+  gold:     { bg1:'#0d0a00', bg2:'#2a1f00', bg3:'#0a0800', accent:'#fbbf24', accent2:'#92400e', text:'#fef3c7', sub:'rgba(254,243,199,0.5)', deco:'rgba(251,191,36,0.15)' },
+  green:    { bg1:'#000d06', bg2:'#0a2318', bg3:'#000a04', accent:'#4ade80', accent2:'#166534', text:'#f0fdf4', sub:'rgba(240,253,244,0.5)', deco:'rgba(74,222,128,0.12)' },
+  pink:     { bg1:'#1a0a10', bg2:'#3d1d28', bg3:'#120710', accent:'#f9a8d4', accent2:'#be185d', text:'#fdf2f8', sub:'rgba(253,242,248,0.5)', deco:'rgba(249,168,212,0.2)' },
+  midnight: { bg1:'#000010', bg2:'#000030', bg3:'#000008', accent:'#818cf8', accent2:'#3730a3', text:'#e0e7ff', sub:'rgba(224,231,255,0.5)', deco:'rgba(129,140,248,0.15)' },
+};
+
+const ACCENT_COLORS = ['#e1306c','#833ab4','#60a5fa','#f87171','#fbbf24','#4ade80','#f9a8d4','#818cf8','#fb923c','#34d399','#38bdf8','#a78bfa'];
+const FONT_MAP = { poppins:'600 {s}px Poppins,sans-serif', playfair:'italic 700 {s}px Playfair Display,serif', bebas:'400 {s}px Bebas Neue,sans-serif', devanagari:'600 {s}px Noto Sans Devanagari,sans-serif', serif:'700 {s}px Georgia,serif' };
+
+// ─── State ────────────────────────────────────────────
+let state = {
+  ratio:'9:16', mood:'sad', theme:'dark', bgStyle:'gradient',
+  font:'poppins', align:'center', layout:'centered',
+  border:'none', emoji:'💔', emojiVisible:true,
+  accentColor:null, customAccent:null,
+};
+
+// ─── Init ─────────────────────────────────────────────
+function init() {
+  // Ratio
+  setRatio('9:16', document.querySelector('.ratio-tab'));
+  // Color swatches
+  const sg = document.getElementById('colorSwatches');
+  ACCENT_COLORS.forEach((c,i) => {
+    const d = document.createElement('div');
+    d.className='c-swatch'+(i===0?' active':'');
+    d.style.background=c;
+    d.onclick=()=>{ document.querySelectorAll('.c-swatch').forEach(x=>x.classList.remove('active')); d.classList.add('active'); state.customAccent=c; draw(); };
+    sg.appendChild(d);
+  });
+  // Hashtags
+  buildHashtags();
+  // Emoji chips
+  buildEmojiChips();
+  // Quote library
+  buildQuoteList();
+  draw();
+}
+
+function buildQuoteList() {
+  const el = document.getElementById('quoteList');
+  el.innerHTML='';
+  (QUOTES[state.mood]||[]).forEach(q => {
+    const d = document.createElement('div');
+    d.className='q-item';
+    d.textContent = q;
+    d.onclick = () => { document.getElementById('quoteText').value=q; draw(); };
+    el.appendChild(d);
+  });
+}
+
+function buildEmojiChips() {
+  const el = document.getElementById('emojiChips');
+  el.innerHTML='';
+  (MOODS_EMOJIS[state.mood]||[]).forEach((e,i) => {
+    const b = document.createElement('button');
+    b.className='chip'+(i===0?' active':'');
+    b.textContent=e;
+    b.onclick=()=>{ document.querySelectorAll('#emojiChips .chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); state.emoji=e; draw(); };
+    el.appendChild(b);
+  });
+  state.emoji = MOODS_EMOJIS[state.mood][0];
+}
+
+function buildHashtags() {
+  const el = document.getElementById('hashtagArea');
+  const h = HASHTAGS[state.mood]||'';
+  el.innerHTML=`<div class="hashtag-box" onclick="copyHashtags()" title="Click to copy">${h}</div>`;
+  document.getElementById('customHashtags').value='';
+}
+
+// ─── Controls ─────────────────────────────────────────
+function toggleSection(head){
+  head.classList.toggle('open');
+  const body = head.nextElementSibling;
+  body.style.display = head.classList.contains('open')?'flex':'none';
+}
+// Initialize sections open/closed
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.section-head').forEach(h => {
+    if(!h.classList.contains('open')) h.nextElementSibling.style.display='none';
+  });
+});
+
+function setRatio(r, btn) {
+  state.ratio=r;
+  document.querySelectorAll('.ratio-tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const map = {'9:16':[1080,1920],'1:1':[1080,1080],'4:5':[1080,1350]};
+  const [w,h] = map[r];
+  const c = document.getElementById('c'); c.width=w; c.height=h;
+  const wrap = document.getElementById('cwrap');
+  const maxH = window.innerHeight*0.68;
+  const scale = maxH/h;
+  wrap.style.width = (w*scale)+'px';
+  wrap.style.height = (h*scale)+'px';
+  draw();
+}
+
+function pickMood(btn) {
+  document.querySelectorAll('#moodGrid .mood-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.mood = btn.dataset.mood;
+  buildQuoteList();
+  buildEmojiChips();
+  buildHashtags();
+  // Auto-pick theme per mood
+  const moodTheme = {sad:'dark',love:'red',alone:'blue',angry:'dark',hope:'gold',nostalgia:'purple'};
+  if(moodTheme[state.mood]) {
+    state.theme=moodTheme[state.mood];
+    document.querySelectorAll('#themeChips .chip').forEach(b=>{ b.classList.toggle('active',b.dataset.theme===state.theme); });
+  }
+  draw();
+}
+
+function setTheme(btn){
+  document.querySelectorAll('#themeChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.theme=btn.dataset.theme;
+  draw();
+}
+
+function setBg(btn){
+  document.querySelectorAll('#bgStyle .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.bgStyle=btn.dataset.bg;
+  draw();
+}
+
+function setFont(btn){
+  document.querySelectorAll('#fontChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.font=btn.dataset.font;
+  draw();
+}
+
+function setAlign(btn){
+  document.querySelectorAll('#alignChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.align=btn.dataset.align;
+  draw();
+}
+
+function setLayout(btn){
+  document.querySelectorAll('#layoutChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.layout=btn.dataset.layout;
+  draw();
+}
+
+function setBorder(btn){
+  document.querySelectorAll('#borderChips .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.border=btn.dataset.border;
+  draw();
+}
+
+function updateFS(el){
+  document.getElementById('fsVal').textContent=el.value;
+  draw();
+}
+
+function copyHashtags() {
+  const base = HASHTAGS[state.mood]||'';
+  const custom = document.getElementById('customHashtags').value;
+  const full = (base+' '+custom).trim();
+  navigator.clipboard.writeText(full).then(()=>{
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent='✅ Copied!';
+    setTimeout(()=>btn.textContent='📋 Copy Hashtags',1800);
+  });
+}
+
+// ─── Draw ─────────────────────────────────────────────
+function getFont(size) {
+  const tpl = FONT_MAP[state.font]||FONT_MAP.poppins;
+  return tpl.replace('{s}',size);
+}
+
+function wrapText(ctx,text,x,y,maxW,lh,align) {
+  const words=text.split(' '); let line='', lines=[];
+  for(let w of words){
+    const t=line?line+' '+w:w;
+    if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}
+    else line=t;
+  }
+  if(line)lines.push(line);
+  const total=(lines.length-1)*lh;
+  let sy=y-total/2;
+  ctx.textAlign=align;
+  lines.forEach((l,i)=>ctx.fillText(l,x,sy+i*lh));
+  return lines.length;
+}
+
+function draw() {
+  const canvas=document.getElementById('c');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const t=THEMES[state.theme];
+  const accent=state.customAccent||t.accent;
+  const quote=document.getElementById('quoteText').value||'Yahan apni shayari likhein...';
+  const sub=document.getElementById('subText').value;
+  const uname=document.getElementById('uname').value||'@username';
+  const fs=parseInt(document.getElementById('fsRange').value);
+  const lh=parseInt(document.getElementById('lhRange').value);
+  const emojiSize=parseInt(document.getElementById('emojiSize').value);
+  const showEmoji=document.getElementById('showEmoji').checked;
+  const showLines=document.getElementById('showLines').checked;
+  const showQMark=document.getElementById('showQuoteMark').checked;
+  const showDiamond=document.getElementById('showDiamond').checked;
+  const textCol=document.getElementById('textColorPicker').value;
+  const textOp=parseInt(document.getElementById('textOpacity').value)/100;
+  const alignX=state.align==='center'?W/2:state.align==='left'?120:W-120;
+
+  // BG
+  ctx.clearRect(0,0,W,H);
+  if(state.bgStyle==='gradient'){
+    const bg=ctx.createLinearGradient(0,0,W*0.5,H);
+    bg.addColorStop(0,t.bg1);bg.addColorStop(0.55,t.bg2);bg.addColorStop(1,t.bg3);
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  } else if(state.bgStyle==='mesh'){
+    ctx.fillStyle=t.bg2;ctx.fillRect(0,0,W,H);
+    [[0.2,0.15,700,accent],[0.8,0.85,600,t.accent2],[0.5,0.5,400,t.bg1]].forEach(([rx,ry,r,c])=>{
+      const g=ctx.createRadialGradient(W*rx,H*ry,0,W*rx,H*ry,r);
+      g.addColorStop(0,c+'99');g.addColorStop(1,'transparent');
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    });
+  } else if(state.bgStyle==='solid'){
+    ctx.fillStyle=t.bg2;ctx.fillRect(0,0,W,H);
+  } else {
+    ctx.fillStyle=t.bg1;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<5;i++){
+      const bx=Math.random()*W,by=Math.random()*H,br=200+Math.random()*400;
+      const bg2=ctx.createRadialGradient(bx,by,0,bx,by,br);
+      bg2.addColorStop(0,accent+'30');bg2.addColorStop(1,'transparent');
+      ctx.fillStyle=bg2;ctx.fillRect(0,0,W,H);
+    }
+    ctx.fillStyle=t.bg1+'cc';ctx.fillRect(0,0,W,H);
+    [[0.3,0.2,500],[0.75,0.75,420],[0.5,0.5,300]].forEach(([rx,ry,r])=>{
+      const g=ctx.createRadialGradient(W*rx,H*ry,0,W*rx,H*ry,r);
+      g.addColorStop(0,accent+'22');g.addColorStop(1,'transparent');
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    });
+  }
+
+  // Radial glows
+  [[0.75,0.2,580],[0.25,0.82,480]].forEach(([rx,ry,r])=>{
+    const g=ctx.createRadialGradient(W*rx,H*ry,0,W*rx,H*ry,r);
+    g.addColorStop(0,t.deco);g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  });
+
+  // Border
+  if(state.border==='thin'){
+    ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=0.4;ctx.lineWidth=4;
+    ctx.strokeRect(30,30,W-60,H-60);ctx.restore();
+  } else if(state.border==='glow'){
+    ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=40;
+    ctx.strokeStyle=accent;ctx.globalAlpha=0.3;ctx.lineWidth=6;
+    ctx.strokeRect(20,20,W-40,H-40);ctx.restore();
+  } else if(state.border==='corner'){
+    ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=0.7;ctx.lineWidth=5;
+    const cs=80;
+    [[40,40],[W-40,40],[40,H-40],[W-40,H-40]].forEach(([cx,cy])=>{
+      const sx=cx===40?1:-1, sy=cy===40?1:-1;
+      ctx.beginPath();ctx.moveTo(cx,cy+sy*cs);ctx.lineTo(cx,cy);ctx.lineTo(cx+sx*cs,cy);ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Top line
+  if(showLines){
+    ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=0.35;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(180,150);ctx.lineTo(W-180,150);ctx.stroke();ctx.restore();
+  }
+
+  // Diamond deco top
+  if(showDiamond){
+    ctx.save();ctx.fillStyle=accent;ctx.globalAlpha=0.75;
+    ctx.translate(W/2,130);ctx.rotate(Math.PI/4);ctx.fillRect(-14,-14,28,28);ctx.restore();
+  }
+
+  // Big quote mark bg
+  if(showQMark){
+    ctx.font='700 '+(H*0.22)+'px Georgia,serif';
+    ctx.fillStyle=t.deco;ctx.textAlign='left';
+    ctx.fillText('\u201C',50,H*0.48);
+  }
+
+  // Layout positions
+  let emojiY, quoteY, subY;
+  if(state.layout==='centered'){ emojiY=H*0.3; quoteY=H*0.52; subY=H*0.77; }
+  else if(state.layout==='bottom'){ emojiY=H*0.18; quoteY=H*0.6; subY=H*0.82; }
+  else if(state.layout==='top'){ emojiY=H*0.22; quoteY=H*0.42; subY=H*0.62; }
+  else { emojiY=H*0.28; quoteY=H*0.52; subY=H*0.72; } // minimal
+
+  // Emoji
+  if(showEmoji){
+    ctx.font=emojiSize+'px serif';
+    ctx.textAlign='center';ctx.fillText(state.emoji,W/2,emojiY);
+  }
+
+  // Main quote
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=20;
+  ctx.font=getFont(fs);
+  ctx.fillStyle=hexToRgba(textCol,textOp);
+  const padX=180;
+  wrapText(ctx,quote,alignX,quoteY,W-padX*2,lh,state.align);
+  ctx.restore();
+
+  // Sub line
+  if(sub){
+    ctx.font=getFont(Math.round(fs*0.58));
+    ctx.fillStyle=t.sub;ctx.textAlign=state.align;
+    ctx.fillText(sub,alignX,subY);
+  }
+
+  // Divider
+  if(showLines&&state.layout!=='minimal'){
+    const dy=subY-Math.round(fs*0.58)-20;
+    ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=0.45;ctx.lineWidth=1.5;
+    ctx.setLineDash([14,9]);
+    ctx.beginPath();ctx.moveTo(W/2-200,dy);ctx.lineTo(W/2+200,dy);ctx.stroke();ctx.restore();
+  }
+
+  // Bottom deco
+  if(showDiamond){
+    ctx.save();ctx.fillStyle=accent;ctx.globalAlpha=0.7;
+    ctx.translate(W/2,H-140);ctx.rotate(Math.PI/4);ctx.fillRect(-12,-12,24,24);ctx.restore();
+  }
+  if(showLines){
+    ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=0.3;ctx.lineWidth=2;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(180,H-155);ctx.lineTo(W-180,H-155);ctx.stroke();ctx.restore();
+  }
+
+  // Username
+  ctx.font=getFont(Math.round(fs*0.52));
+  ctx.fillStyle=t.sub;ctx.textAlign='center';
+  ctx.fillText(uname,W/2,H-85);
+
+  // LH display
+  document.getElementById('lhVal').textContent=lh;
+}
+
+function hexToRgba(hex,alpha){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function download(){
+  draw();
+  const canvas=document.getElementById('c');
+  const link=document.createElement('a');
+  link.download='instagram_post_studio.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+}
+
+window.addEventListener('load',()=>{
+  init();
+  // Fix section visibility
+  document.querySelectorAll('.section-head').forEach(h=>{
+    if(!h.classList.contains('open')) h.nextElementSibling.style.display='none';
+  });
+});
+</script>
+</body>
+</html>
