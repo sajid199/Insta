@@ -1,0 +1,358 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .app { display: flex; gap: 20px; padding: 16px 0; font-family: 'Poppins', sans-serif; flex-wrap: wrap; }
+
+  .left-panel { flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
+
+  .section-label { font-size: 11px; font-weight: 600; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+
+  .input-group { display: flex; flex-direction: column; }
+
+  textarea {
+    width: 100%; border-radius: 10px; padding: 10px 12px; font-size: 13px;
+    font-family: 'Poppins', sans-serif; resize: vertical; min-height: 80px;
+    border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary);
+    color: var(--color-text-primary); outline: none;
+  }
+  textarea:focus { border-color: #e1306c; box-shadow: 0 0 0 2px rgba(225,48,108,0.15); }
+
+  .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .style-btn {
+    border: 0.5px solid var(--color-border-secondary); border-radius: 8px; padding: 8px 10px;
+    font-size: 12px; font-family: 'Poppins', sans-serif; cursor: pointer;
+    background: var(--color-background-primary); color: var(--color-text-primary);
+    transition: all 0.15s; text-align: left; line-height: 1.3;
+  }
+  .style-btn:hover { border-color: #e1306c; background: rgba(225,48,108,0.06); }
+  .style-btn.active { border-color: #e1306c; background: rgba(225,48,108,0.12); color: #e1306c; font-weight: 500; }
+  .style-btn .sicon { font-size: 16px; display: block; margin-bottom: 2px; }
+
+  .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-chip {
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.15s;
+  }
+  .color-chip:hover { transform: scale(1.15); }
+  .color-chip.active { border-color: var(--color-text-primary); transform: scale(1.1); }
+
+  .font-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .font-btn {
+    padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary);
+    cursor: pointer; font-size: 12px; background: var(--color-background-primary);
+    color: var(--color-text-primary); transition: all 0.15s;
+  }
+  .font-btn.active { border-color: #e1306c; background: #e1306c; color: white; }
+
+  .gen-btn {
+    width: 100%; padding: 12px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 14px; font-weight: 600; font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    color: white; transition: opacity 0.2s; margin-top: 4px;
+  }
+  .gen-btn:hover { opacity: 0.88; }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .dl-btn {
+    width: 100%; padding: 11px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; font-family: 'Poppins', sans-serif;
+    background: var(--color-background-secondary); color: var(--color-text-primary);
+    border: 0.5px solid var(--color-border-secondary); transition: all 0.15s;
+  }
+  .dl-btn:hover { border-color: #e1306c; color: #e1306c; }
+
+  .right-panel { flex: 0 0 270px; display: flex; flex-direction: column; gap: 12px; }
+
+  .canvas-wrap {
+    position: relative; width: 270px; height: 480px; border-radius: 14px; overflow: hidden;
+    border: 0.5px solid var(--color-border-secondary);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+    background: #f0f0f0;
+  }
+
+  #insta-canvas { width: 100%; height: 100%; display: block; }
+
+  .ratio-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(0,0,0,0.55); color: white; font-size: 10px;
+    padding: 2px 7px; border-radius: 20px; font-family: 'Poppins', sans-serif;
+  }
+
+  .insta-tip {
+    background: rgba(225,48,108,0.07); border-left: 3px solid #e1306c;
+    border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 11px;
+    color: var(--color-text-secondary); line-height: 1.5;
+  }
+  .insta-tip strong { color: #e1306c; }
+
+  select {
+    width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 12px;
+    border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary);
+    color: var(--color-text-primary); font-family: 'Poppins', sans-serif; outline: none;
+  }
+</style>
+
+<div class="app">
+  <div class="left-panel">
+    <div class="input-group">
+      <div class="section-label">Aapka Text / Caption</div>
+      <textarea id="main-text" placeholder="Yahan apna main text likhein...&#10;Example: Mehnat karo, kamyabi zaroor milegi 🌟"></textarea>
+    </div>
+
+    <div class="input-group">
+      <div class="section-label">Hashtags (optional)</div>
+      <textarea id="hashtag-text" placeholder="" style="min-height:50px;"></textarea>
+    </div>
+
+    <div class="input-group">
+      <div class="section-label">Post Style</div>
+      <div class="style-grid">
+        <button class="style-btn active" data-style="motivational" onclick="selectStyle(this)">
+          <span class="sicon">🔥</span>Motivational
+        </button>
+        <button class="style-btn" data-style="aesthetic" onclick="selectStyle(this)">
+          <span class="sicon">✨</span>Aesthetic
+        </button>
+        <button class="style-btn" data-style="dark" onclick="selectStyle(this)">
+          <span class="sicon">🌙</span>Dark Luxury
+        </button>
+        <button class="style-btn" data-style="minimal" onclick="selectStyle(this)">
+          <span class="sicon">🤍</span>Minimal
+        </button>
+        <button class="style-btn" data-style="gradient" onclick="selectStyle(this)">
+          <span class="sicon">🌈</span>Vibrant
+        </button>
+        <button class="style-btn" data-style="nature" onclick="selectStyle(this)">
+          <span class="sicon">🌿</span>Nature
+        </button>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="section-label">Background Color</div>
+      <div class="color-row" id="color-row">
+        <div class="color-chip active" style="background:#e1306c" data-color="#e1306c" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#833ab4" data-color="#833ab4" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#1a1a2e" data-color="#1a1a2e" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#0f3460" data-color="#0f3460" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#2d6a4f" data-color="#2d6a4f" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#f77f00" data-color="#f77f00" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#ffffff;border:0.5px solid #ccc" data-color="#ffffff" onclick="selectColor(this)"></div>
+        <div class="color-chip" style="background:#2c2c2c" data-color="#2c2c2c" onclick="selectColor(this)"></div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="section-label">Font Style</div>
+      <div class="font-row">
+        <button class="font-btn active" data-font="bold" onclick="selectFont(this)">Bold</button>
+        <button class="font-btn" data-font="elegant" onclick="selectFont(this)">Elegant</button>
+        <button class="font-btn" data-font="modern" onclick="selectFont(this)">Modern</button>
+        <button class="font-btn" data-font="script" onclick="selectFont(this)">Script</button>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="section-label">Username / Watermark</div>
+      <textarea id="username-text" placeholder="@aapka_username" style="min-height:40px;"></textarea>
+    </div>
+
+    <button class="gen-btn" onclick="generatePost()">✨ Post Generate Karo</button>
+    <button class="dl-btn" id="dl-btn" onclick="downloadImage()" disabled>⬇ Download (9:16 Instagram Ready)</button>
+  </div>
+
+  <div class="right-panel">
+    <div style="font-size: 11px; font-weight: 600; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.08em;">Preview (9:16)</div>
+    <div class="canvas-wrap">
+      <canvas id="insta-canvas" width="1080" height="1920"></canvas>
+      <div class="ratio-badge">9:16</div>
+    </div>
+    <div class="insta-tip">
+      <strong>Instagram Tip:</strong> 9:16 ratio reels & stories mein sabse zyada reach milti hai. Hashtags 3-5 use karo — algorithm ko pasand hai!
+    </div>
+  </div>
+</div>
+
+<script>
+let currentStyle = 'motivational';
+let currentColor = '#e1306c';
+let currentFont = 'bold';
+
+function selectStyle(btn) {
+  document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentStyle = btn.dataset.style;
+}
+function selectColor(chip) {
+  document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  currentColor = chip.dataset.color;
+}
+function selectFont(btn) {
+  document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFont = btn.dataset.font;
+}
+
+function hexToRgb(hex) {
+  hex = hex.replace('#','');
+  if(hex.length === 3) hex = hex.split('').map(c=>c+c).join('');
+  const r = parseInt(hex.substring(0,2),16);
+  const g = parseInt(hex.substring(2,4),16);
+  const b = parseInt(hex.substring(4,6),16);
+  return {r,g,b};
+}
+function luminance(hex) {
+  const {r,g,b} = hexToRgb(hex);
+  return (0.299*r + 0.587*g + 0.114*b)/255;
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  let lines = [];
+  for(let w of words) {
+    const test = line ? line + ' ' + w : w;
+    if(ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line); line = w;
+    } else { line = test; }
+  }
+  if(line) lines.push(line);
+  const totalH = lines.length * lineHeight;
+  let startY = y - totalH/2 + lineHeight/2;
+  lines.forEach((l, i) => ctx.fillText(l, x, startY + i*lineHeight));
+  return lines.length;
+}
+
+function drawPost(canvas, mainText, hashtagText, username) {
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1920;
+  canvas.width = W; canvas.height = H;
+
+  const lum = luminance(currentColor);
+  const isDark = lum < 0.5;
+  const textColor = isDark ? '#ffffff' : '#111111';
+  const accentColor = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.10)';
+
+  // Background
+  if(currentStyle === 'gradient' || currentStyle === 'motivational') {
+    const grd = ctx.createLinearGradient(0, 0, W, H);
+    const {r,g,b} = hexToRgb(currentColor);
+    grd.addColorStop(0, currentColor);
+    grd.addColorStop(0.6, `rgba(${r*0.6|0},${g*0.6|0},${b*0.6|0},1)`);
+    grd.addColorStop(1, `rgba(${r*0.3|0},${g*0.3|0},${b*0.3|0},1)`);
+    ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+  } else if(currentStyle === 'dark') {
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
+    const grd2 = ctx.createRadialGradient(W/2, H*0.35, 0, W/2, H*0.35, 700);
+    grd2.addColorStop(0, currentColor + '55');
+    grd2.addColorStop(1, 'transparent');
+    ctx.fillStyle = grd2; ctx.fillRect(0,0,W,H);
+  } else if(currentStyle === 'aesthetic') {
+    ctx.fillStyle = '#fdf6ec'; ctx.fillRect(0,0,W,H);
+    const grd3 = ctx.createLinearGradient(0,0,W,H);
+    const {r,g,b} = hexToRgb(currentColor);
+    grd3.addColorStop(0, `rgba(${r},${g},${b},0.25)`);
+    grd3.addColorStop(1, `rgba(${r},${g},${b},0.05)`);
+    ctx.fillStyle = grd3; ctx.fillRect(0,0,W,H);
+  } else if(currentStyle === 'minimal') {
+    ctx.fillStyle = currentColor === '#ffffff' ? '#f8f8f8' : currentColor;
+    ctx.fillRect(0,0,W,H);
+  } else if(currentStyle === 'nature') {
+    ctx.fillStyle = '#1a3a2a'; ctx.fillRect(0,0,W,H);
+    const grd4 = ctx.createLinearGradient(0,0,0,H);
+    grd4.addColorStop(0, '#0d2b1a');
+    grd4.addColorStop(0.5, currentColor);
+    grd4.addColorStop(1, '#0a1f12');
+    ctx.fillStyle = grd4; ctx.fillRect(0,0,W,H);
+  } else {
+    ctx.fillStyle = currentColor; ctx.fillRect(0,0,W,H);
+  }
+
+  // Decorative circles
+  ctx.save();
+  ctx.globalAlpha = isDark ? 0.08 : 0.07;
+  ctx.fillStyle = isDark ? '#ffffff' : '#000000';
+  ctx.beginPath(); ctx.arc(W*0.85, H*0.12, 320, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W*0.1, H*0.85, 250, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // Top line accent
+  ctx.save();
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.35)';
+  ctx.fillRect(W/2-80, 120, 160, 5);
+  ctx.restore();
+
+  // Main text font
+  let fontFace;
+  if(currentFont === 'bold') fontFace = '700 96px Poppins, sans-serif';
+  else if(currentFont === 'elegant') fontFace = '700 96px Georgia, serif';
+  else if(currentFont === 'modern') fontFace = '600 88px Poppins, sans-serif';
+  else fontFace = '700 96px Georgia, serif';
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Quote marks
+  ctx.font = '300 200px Georgia, serif';
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.13)' : 'rgba(0,0,0,0.08)';
+  ctx.fillText('\u201C', 120, 540);
+
+  // Main text
+  ctx.font = fontFace;
+  ctx.fillStyle = textColor;
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.12)';
+  ctx.shadowBlur = 20;
+  const dispText = mainText || 'Aapka text yahan aayega...';
+  wrapText(ctx, dispText, W/2, H/2, W - 180, 120);
+  ctx.shadowBlur = 0;
+
+  // Bottom accent line
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.35)';
+  ctx.fillRect(W/2-80, H-200, 160, 5);
+
+  // Hashtags
+  if(hashtagText) {
+    ctx.font = '400 42px Poppins, sans-serif';
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 0;
+    wrapText(ctx, hashtagText, W/2, H - 280, W - 160, 60);
+  }
+
+  // Username watermark
+  if(username) {
+    ctx.font = '500 38px Poppins, sans-serif';
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)';
+    ctx.fillText(username, W/2, H - 100);
+  }
+}
+
+function generatePost() {
+  const mainText = document.getElementById('main-text').value.trim();
+  const hashtagText = document.getElementById('hashtag-text').value.trim();
+  const username = document.getElementById('username-text').value.trim();
+  const canvas = document.getElementById('insta-canvas');
+  drawPost(canvas, mainText, hashtagText, username);
+  document.getElementById('dl-btn').disabled = false;
+}
+
+function downloadImage() {
+  const canvas = document.getElementById('insta-canvas');
+  const link = document.createElement('a');
+  link.download = 'instagram_post_9x16.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// Auto preview on load
+setTimeout(() => {
+  document.getElementById('main-text').value = 'Mehnat karo, kamyabi zaroor milegi 🌟';
+  document.getElementById('hashtag-text').value = '';
+  document.getElementById('username-text').value = '@cutearpita561';
+  generatePost();
+}, 300);
+</script>
